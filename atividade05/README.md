@@ -1,36 +1,34 @@
-# Atividade Prática 05 — Programação para Web 2
+# Atividade Prática 05 - Programação para Web 2
 
-Continuação da Atividade 04: CRUD de tarefas e projetos com login por cookie, upload de anexos para Supabase Storage e aviso de tarefa criada por Resend.
+Esta atividade continua a Atividade 04. O sistema tem cadastro e login, tarefas e projetos no PostgreSQL, upload de anexo para o Supabase e e-mail de confirmação pelo Resend.
 
-## Requisitos
+## Como rodar
 
-Node.js, npm, PostgreSQL 16 e, para o frontend em container, Docker. O backend roda na porta 3000 e o frontend na porta 5173.
+É preciso ter Node.js, npm e PostgreSQL 16. O Docker é opcional para subir o banco e o frontend.
 
-## Iniciar
+1. Na pasta `backend-projetos`, copie `.env.example` para `.env`. Preencha os dados do banco, um `JWT_SECRET` privado, as variáveis do Supabase e as do Resend. O `.env` é ignorado pelo Git.
+2. Na pasta `atividade05`, rode `docker compose up -d db`. Se não tiver Docker, use um PostgreSQL local e ajuste `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` e `DB_NAME` no `.env`.
+3. Em `backend-projetos`, rode `npm ci`, `npm run migration:run` e `npm run start:dev`. O backend fica em `http://localhost:3000`.
+4. Em `frontend`, rode `npm ci` e `npm run dev`. Abra `http://localhost:5173`. O frontend usa o proxy `/api` para falar com o backend.
 
-1. Em `backend-projetos`, copie `.env.example` para `.env` e preencha as variáveis necessárias. Escolha um `JWT_SECRET` longo e privado. O `.env` não deve ser enviado ao Git.
-2. Na pasta `atividade05`, inicie o PostgreSQL com `docker compose up -d db`. Se não tiver Docker, use um PostgreSQL local e ajuste `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` e `DB_NAME` no `.env`.
-3. Em `backend-projetos`, execute `npm ci`, `npm run migration:run` e `npm run start:dev`. O comando `npm run seed` é opcional e **apaga e recria** as tarefas e projetos do banco configurado; não o execute sobre dados que deseja manter.
-4. Em `frontend`, execute `npm ci` e `npm run dev`. Acesse `http://localhost:5173`. O Vite encaminha `/api` ao backend. Alternativamente, `docker compose up -d --build frontend` serve o frontend em 5173.
+O `npm run seed` é opcional, mas apaga as tarefas e os projetos que já estiverem no banco. Também dá para subir o frontend pelo Docker com `docker compose up -d --build frontend`. As portas 5432 e 5173 precisam estar livres; pare a Atividade 04 antes, se ela estiver rodando.
 
-Os containers e o volume Docker desta atividade usam nomes próprios da Atividade 05. As portas 5432 e 5173 precisam estar livres; se a Atividade 04 estiver rodando, pare seus serviços antes de iniciar estes.
+Neste computador, precisei executar `$env:NODE_OPTIONS='--use-system-ca'` no PowerShell antes de iniciar o backend para o Node acessar Supabase e Resend.
 
-Neste Windows, o Node precisou usar os certificados do sistema para alcançar Supabase e Resend. Antes de iniciar o backend em um terminal PowerShell, execute `$env:NODE_OPTIONS='--use-system-ca'`. Essa opção não contém credenciais.
+## Anexos
 
-## Supabase e anexos
+Crie no Supabase um bucket público chamado `anexos`. No `.env` do backend, preencha `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` e `SUPABASE_BUCKET=anexos`. A chave de serviço não deve ir para o frontend nem para o Git.
 
-Crie um projeto Supabase e um bucket **público** chamado `anexos`. Coloque a URL do projeto em `SUPABASE_URL`, a chave `service_role` em `SUPABASE_SERVICE_KEY` e o nome do bucket em `SUPABASE_BUCKET`. Mantenha a chave somente no `.env` do backend. Sem esses dados, a API retorna erro claro e não afirma que houve upload.
+Depois de entrar no sistema, crie uma tarefa e clique no clipe para enviar um PNG, JPEG, WEBP, GIF ou PDF de até 5 MB. O arquivo é enviado no campo `arquivo`. A API salva o anexo no bucket com um nome gerado por UUID, grava a URL na tarefa e mostra o link **ver anexo**. Como o bucket é público, não use arquivos privados.
 
-Após entrar, crie uma tarefa e use o botão de clipe para enviar um PNG, JPEG, WEBP, GIF ou PDF de até 5 MB. A API recebe `multipart/form-data` no campo `arquivo`, salva em `tarefas/<UUID>.<extensão>` no bucket e grava a URL pública em `tarefas.anexoUrl`. O link **ver anexo** aparece na listagem. Como o bucket é público, não envie arquivos privados.
+O roteiro mostra primeiro o `diskStorage` do Multer para salvar em `./uploads`. Nesta versão final, usei o buffer do Multer para enviar ao bucket; não há uma rota separada para salvar em disco.
 
-O roteiro também apresenta `diskStorage` do Multer, que grava em `./uploads` para aprender o fluxo local. Esta entrega usa o buffer limitado a 5 MB e o bucket como destino final. A pasta `uploads/` está ignorada pelo Git caso você faça a demonstração em disco separadamente.
+## E-mail
 
-## Resend
+Configure `RESEND_API_KEY` e `MAIL_FROM` no `.env` do backend. Ao criar uma tarefa, o sistema tenta enviar o e-mail **Nova tarefa criada** para o endereço do usuário logado. Se o envio falhar, a tarefa continua salva.
 
-Configure `RESEND_API_KEY` e `MAIL_FROM` no `.env` do backend. Após criar uma tarefa, a API tenta enviar para o e-mail do usuário autenticado uma mensagem com assunto **Nova tarefa criada**. A criação da tarefa continua válida mesmo se o envio falhar. Sem chave, o backend apenas registra um aviso.
+Com `onboarding@resend.dev` e sem domínio verificado, o teste deve usar o e-mail permitido pela conta Resend.
 
-Para testar com `onboarding@resend.dev` sem domínio verificado, cadastre no sistema o endereço permitido pela sua conta Resend e confirme o recebimento após criar uma tarefa. Em produção, use domínio e remetente verificados.
+## O que foi testado
 
-## Validação e limites
-
-O upload real ao bucket e o acesso público ao arquivo foram testados. A API do Resend aceitou o envio de teste, e o titular confirmou pessoalmente o recebimento do e-mail na caixa de entrada do Gmail. As credenciais ficam apenas no `.env`, ignorado pelo Git. O backend mantém o segredo JWT de exemplo da aula como fallback: configure um `JWT_SECRET` privado antes de expor a aplicação fora de um ambiente didático local.
+Testei cadastro, login, CRUD, upload de imagem, gravação da URL no PostgreSQL e abertura do arquivo pela URL pública. O Resend aceitou o envio e o e-mail chegou à caixa de entrada do Gmail. Usei um banco temporário nos testes; quem clonar o projeto precisa configurar seu próprio banco e executar as migrations.
