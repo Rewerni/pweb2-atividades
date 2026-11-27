@@ -1,34 +1,26 @@
-# Atividade Prática 05 - Programação para Web 2
+# Atividade 05 — Anexos e e-mail
 
-Esta atividade continua a Atividade 04. O sistema tem cadastro e login, tarefas e projetos no PostgreSQL, upload de anexo para o Supabase e e-mail de confirmação pelo Resend.
+Esta atividade continua a 04. O sistema já tinha cadastro, login, tarefas e projetos. Aqui acrescentei o envio de anexos para o Supabase e um e-mail pelo Resend quando uma tarefa é criada.
 
 ## Como rodar
 
-É preciso ter Node.js, npm e PostgreSQL 16. O Docker é opcional para subir o banco e o frontend.
+É preciso ter Node.js, npm e PostgreSQL 16. O Docker pode subir o banco e o frontend, mas não é obrigatório.
 
-1. Na pasta `backend-projetos`, copie `.env.example` para `.env`. Preencha os dados do banco, um `JWT_SECRET` privado, as variáveis do Supabase e as do Resend. O `.env` é ignorado pelo Git.
-2. Na pasta `atividade05`, rode `docker compose up -d db`. Se não tiver Docker, use um PostgreSQL local e ajuste `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` e `DB_NAME` no `.env`.
-3. Em `backend-projetos`, rode `npm ci`, `npm run migration:run` e `npm run start:dev`. O backend fica em `http://localhost:3000`.
-4. Em `frontend`, rode `npm ci` e `npm run dev`. Abra `http://localhost:5173`. O frontend usa o proxy `/api` para falar com o backend.
+1. Em `backend-projetos`, copie `.env.example` para `.env` e preencha os dados do banco, `JWT_SECRET`, Supabase e Resend. Esse arquivo não vai para o Git.
+2. Em `atividade05`, rode `docker compose up -d db`. Se não usar Docker, inicie um PostgreSQL local e ajuste os dados do banco no `.env`.
+3. Em `backend-projetos`, rode `npm ci`, `npm run migration:run` e `npm run start:dev`. O backend fica em http://localhost:3000.
+4. Em `frontend`, rode `npm ci` e `npm run dev`. Abra http://localhost:5173.
 
-O `npm run seed` é opcional, mas apaga as tarefas e os projetos que já estiverem no banco. Também dá para subir o frontend pelo Docker com `docker compose up -d --build frontend`. As portas 5432 e 5173 precisam estar livres; pare a Atividade 04 antes, se ela estiver rodando.
+O comando `npm run seed` é opcional e apaga as tarefas e os projetos que já estiverem no banco. Se a Atividade 04 estiver rodando, pare-a antes para liberar as portas. Neste computador, precisei definir `$env:NODE_OPTIONS='--use-system-ca'` no PowerShell antes de iniciar o backend para a conexão com Supabase e Resend funcionar.
 
-Neste computador, precisei executar `$env:NODE_OPTIONS='--use-system-ca'` no PowerShell antes de iniciar o backend para o Node acessar Supabase e Resend.
+## Anexos e e-mail
 
-## Anexos
+Crie no Supabase um bucket público chamado `anexos` e preencha `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` e `SUPABASE_BUCKET=anexos` no `.env` do backend. Depois de entrar no sistema, o botão de clipe da tarefa aceita PNG, JPEG, WEBP, GIF ou PDF de até 5 MB. O arquivo fica no bucket, e o link **ver anexo** aparece na tarefa. Como o bucket é público, não envie arquivos privados.
 
-Crie no Supabase um bucket público chamado `anexos`. No `.env` do backend, preencha `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` e `SUPABASE_BUCKET=anexos`. A chave de serviço não deve ir para o frontend nem para o Git.
+O roteiro também mostra como salvar arquivos em disco com o Multer. Nesta versão usei o Multer para receber o arquivo e enviá-lo ao Supabase, que é o destino final; não há uma rota separada para salvar em disco.
 
-Depois de entrar no sistema, crie uma tarefa e clique no clipe para enviar um PNG, JPEG, WEBP, GIF ou PDF de até 5 MB. O arquivo é enviado no campo `arquivo`. A API salva o anexo no bucket com um nome gerado por UUID, grava a URL na tarefa e mostra o link **ver anexo**. Como o bucket é público, não use arquivos privados.
+Para o e-mail, preencha `RESEND_API_KEY` e `MAIL_FROM` no `.env`. Quando alguém cria uma tarefa, o sistema tenta enviar o aviso ao e-mail dessa pessoa. A tarefa continua salva mesmo se o e-mail falhar. Sem domínio verificado no Resend, o teste deve usar o endereço permitido pela conta.
 
-O roteiro mostra primeiro o `diskStorage` do Multer para salvar em `./uploads`. Nesta versão final, usei o buffer do Multer para enviar ao bucket; não há uma rota separada para salvar em disco.
+## O que testei
 
-## E-mail
-
-Configure `RESEND_API_KEY` e `MAIL_FROM` no `.env` do backend. Ao criar uma tarefa, o sistema tenta enviar o e-mail **Nova tarefa criada** para o endereço do usuário logado. Se o envio falhar, a tarefa continua salva.
-
-Com `onboarding@resend.dev` e sem domínio verificado, o teste deve usar o e-mail permitido pela conta Resend.
-
-## O que foi testado
-
-Testei cadastro, login, CRUD, upload de imagem, gravação da URL no PostgreSQL e abertura do arquivo pela URL pública. O Resend aceitou o envio e o e-mail chegou à caixa de entrada do Gmail. Usei um banco temporário nos testes; quem clonar o projeto precisa configurar seu próprio banco e executar as migrations.
+Testei cadastro, login, tarefas, upload de imagem, gravação do link no PostgreSQL e abertura do arquivo. O Resend aceitou o envio, e confirmei que o e-mail chegou ao Gmail. Usei um banco temporário: quem clonar o projeto precisa configurar seu próprio banco e rodar as migrations.
